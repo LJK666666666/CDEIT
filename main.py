@@ -65,6 +65,21 @@ def requires_grad(model, flag=True):
         p.requires_grad = flag
 
 
+def get_data_path(specified_path):
+    """
+    获取数据路径，如果指定路径不存在，则回退到默认路径'./data'
+
+    Args:
+        specified_path: 命令行参数指定的数据路径
+
+    Returns:
+        可用的数据路径
+    """
+    if specified_path and os.path.exists(specified_path):
+        return specified_path
+    return './data'
+
+
 #################################################################################
 #                                  Training Loop                                #
 #################################################################################
@@ -133,15 +148,15 @@ def main(args):
     gpuname = torch.cuda.get_device_name(0)
     modelname = 'DEIT'
 
-    # 使用命令行参数或默认数据路径
-    datapath = args.data_path if args.data_path else './data'
+    # 使用命令行参数或默认数据路径，如果指定路径不存在则回退到'./data'
+    datapath = get_data_path(args.data_path)
      
 
     path = datapath + '/train/'
-    dataset = EITdataset(path, modelname)
+    dataset = EITdataset(path, modelname, backup_data_path='./data')
 
     path = datapath + '/valid/'
-    dataVal = EITdataset(path, modelname)
+    dataVal = EITdataset(path, modelname, backup_data_path='./data')
 
     args.epochs = int(np.ceil(200000 / (len(dataset) / args.global_batch_size / gpus)))
     batch_size = args.global_batch_size
@@ -350,18 +365,18 @@ def test(args):
     # print(gpuname)
     modelname = 'DEIT'
 
-    # 使用命令行参数或默认数据路径
-    datapath = args.data_path if args.data_path else './data'
+    # 使用命令行参数或默认数据路径，如果指定路径不存在则回退到'./data'
+    datapath = get_data_path(args.data_path)
    
  
     path = datapath + '/test/'
-    dataTe = EITdataset(path, modelname, dataset='data')
+    dataTe = EITdataset(path, modelname, dataset='data', backup_data_path='./data')
     if args.data == 'uef2017':
         path = datapath + '/data2017/'
-        dataTe = EITdataset(path, modelname, dataset='data2017')
+        dataTe = EITdataset(path, modelname, dataset='data2017', backup_data_path='./data')
     elif args.data == 'ktc2023':
         path = datapath + '/data2023/'
-        dataTe = EITdataset(path, modelname, dataset='data2023')
+        dataTe = EITdataset(path, modelname, dataset='data2023', backup_data_path='./data')
     loaderTe = DataLoader(
         dataTe,
         batch_size=args.global_batch_size * 1,

@@ -13,16 +13,17 @@ class EITdataset(Dataset):
     return Gaussian-newton(condition), ground truth
     """
 
-    def __init__(self, data_file_path, modelname=None,dataset='simulate'):
+    def __init__(self, data_file_path, modelname=None, dataset='simulate', backup_data_path='./data'):
         modelnameList = ['ImprovedLeNet', 'CNNEIM', 'SADBnet', 'SAHFL', 'EcNet', 'DHUnet','DEIT']
         assert modelname in modelnameList, \
             'modelname should be in ' + str(modelnameList)
         self.filenames = os.listdir(data_file_path)
-        
+
         self.filenames.sort()
         # self.filenames = self.filenames[0:1]
         self.data_file_path = data_file_path
         self.modelname = modelname
+        self.backup_data_path = backup_data_path  # 备用数据路径，用于加载mean.pth和std.pth
         # self.scattering = Scattering1D(J=3, Q=8, shape=208)
         if dataset == 'simulate':
             self.voltage=1
@@ -104,9 +105,18 @@ class EITdataset(Dataset):
         return eiv
 
     def norm(self, ys):
-        # data_file_path
-        mean = torch.load(self.data_file_path+'../mean.pth')
-        std = torch.load(self.data_file_path+'../std.pth')
+        # 首先尝试从数据文件路径的上级目录加载mean和std
+        mean_path = self.data_file_path + '../mean.pth'
+        std_path = self.data_file_path + '../std.pth'
+
+        # 如果找不到，则从备用路径加载
+        if not os.path.exists(mean_path):
+            mean_path = self.backup_data_path + '/mean.pth'
+        if not os.path.exists(std_path):
+            std_path = self.backup_data_path + '/std.pth'
+
+        mean = torch.load(mean_path)
+        std = torch.load(std_path)
         assert self.modelname in ['ImprovedLeNet', 'CNNEIM', 'SADBnet', 'SAHFL','DEIT']
         # print(ys.shape,mean.shape,std.shape)
 
